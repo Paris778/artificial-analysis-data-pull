@@ -75,9 +75,37 @@ def fetch_models(api_key: str) -> list[Model]:
     return all_models
 
 
+def is_empty(value: JSONValue) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value.strip()
+    if isinstance(value, (dict, list)):
+        return not value
+    return False
+
+
+def trim_empty_values(value: JSONValue) -> JSONValue:
+    if isinstance(value, dict):
+        trimmed: dict[str, JSONValue] = {}
+        for key, item in value.items():
+            item = trim_empty_values(item)
+            if not is_empty(item):
+                trimmed[key] = item
+        return trimmed
+    if isinstance(value, list):
+        trimmed_list = [trim_empty_values(item) for item in value]
+        return [item for item in trimmed_list if not is_empty(item)]
+    return value
+
+
 def write_outputs(models: list[Model]) -> None:
     with open("aa_models_raw.json", "w", encoding="utf-8") as file:
         json.dump(models, file, indent=2, ensure_ascii=False)
+
+    trimmed_models = [trim_empty_values(model) for model in models]
+    with open("aa_models_trimmed.json", "w", encoding="utf-8") as file:
+        json.dump(trimmed_models, file, indent=2, ensure_ascii=False)
 
     with open("aa_models_table.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
@@ -137,7 +165,7 @@ def main() -> None:
     models = fetch_models(api_key)
     print(f"Fetched {len(models)} models.")
     write_outputs(models)
-    print("Saved aa_models_raw.json and aa_models_table.csv")
+    print("Saved aa_models_raw.json, aa_models_trimmed.json, and aa_models_table.csv")
 
 
 if __name__ == "__main__":

@@ -2,4 +2,5 @@
 .env
 __pycache__/
 aa_models_raw.json
+aa_models_trimmed.json
 aa_models_table.csv
